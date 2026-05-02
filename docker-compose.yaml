@@ -62,8 +62,24 @@ services:
   #   networks:
   #     - hadoop-net
 
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    hostname: mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: sparkdb
+      MYSQL_USER: sparkuser
+      MYSQL_PASSWORD: sparkpassword
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - hadoop-net
+
   pyspark-client:
-    image: pyspark-client:1
+    image: pyspark-client:7
     container_name: pyspark-client
     hostname: pyspark-client
     depends_on:
@@ -71,17 +87,24 @@ services:
       # - spark-worker
       - namenode
       - datanode
+      - mysql
     environment:
       SPARK_MASTER_URL: "spark://spark-master:7077"
       HDFS_URL: "hdfs://namenode:9000"
+      MYSQL_URL: "jdbc:mysql://mysql:3306/sparkdb"
+      MYSQL_USER: "sparkuser"
+      MYSQL_PASSWORD: "sparkpassword"
+      GOOGLE_APPLICATION_CREDENTIALS: "/app/credentials/translateqna-d8eb7f0291e8.json"
     volumes:
       - ./pyspark:/app
+      - ./translateqna-d8eb7f0291e8.json:/app/credentials/translateqna-d8eb7f0291e8.json:ro
     networks:
       - hadoop-net
 
 volumes:
   hadoop_namenode:
   hadoop_datanode:
+  mysql_data:
 
 networks:
   hadoop-net:
