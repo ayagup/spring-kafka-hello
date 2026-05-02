@@ -1,0 +1,88 @@
+version: "3.8"
+
+services:
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: namenode
+    hostname: namenode
+    ports:
+      - "9870:9870"   # HDFS Web UI
+      - "9000:9000"   # HDFS RPC
+    environment:
+      CLUSTER_NAME: "pyspark-cluster"
+      CORE_CONF_fs_defaultFS: "hdfs://namenode:9000"
+      CORE_CONF_hadoop_http_staticuser_user: root
+      HDFS_CONF_dfs_replication: 1
+      HDFS_CONF_dfs_namenode_datanode_registration_ip___hostname___check: "false"
+    volumes:
+      - hadoop_namenode:/hadoop/dfs/name
+    networks:
+      - hadoop-net
+
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: datanode
+    hostname: datanode
+    depends_on:
+      - namenode
+    environment:
+      CORE_CONF_fs_defaultFS: "hdfs://namenode:9000"
+      HDFS_CONF_dfs_replication: 1
+      HDFS_CONF_dfs_namenode_datanode_registration_ip___hostname___check: "false"
+    volumes:
+      - hadoop_datanode:/hadoop/dfs/data
+    networks:
+      - hadoop-net
+
+  # spark-master:
+  #   image: bde2020/spark-master:3.3.0-hadoop3.3
+  #   container_name: spark-master
+  #   hostname: spark-master
+  #   ports:
+  #     - "8080:8080"   # Spark Master Web UI
+  #     - "7077:7077"   # Spark Master RPC
+  #   environment:
+  #     CORE_CONF_fs_defaultFS: "hdfs://namenode:9000"
+  #   depends_on:
+  #     - namenode
+  #   networks:
+  #     - hadoop-net
+
+  # spark-worker:
+  #   image: bde2020/spark-worker:3.3.0-hadoop3.3
+  #   container_name: spark-worker
+  #   hostname: spark-worker
+  #   ports:
+  #     - "8081:8081"   # Spark Worker Web UI
+  #   environment:
+  #     SPARK_MASTER: "spark://spark-master:7077"
+  #     CORE_CONF_fs_defaultFS: "hdfs://namenode:9000"
+  #   depends_on:
+  #     - spark-master
+  #   networks:
+  #     - hadoop-net
+
+  pyspark-client:
+    image: pyspark-client:1
+    container_name: pyspark-client
+    hostname: pyspark-client
+    depends_on:
+      # - spark-master
+      # - spark-worker
+      - namenode
+      - datanode
+    environment:
+      SPARK_MASTER_URL: "spark://spark-master:7077"
+      HDFS_URL: "hdfs://namenode:9000"
+    volumes:
+      - ./pyspark:/app
+    networks:
+      - hadoop-net
+
+volumes:
+  hadoop_namenode:
+  hadoop_datanode:
+
+networks:
+  hadoop-net:
+    driver: bridge
