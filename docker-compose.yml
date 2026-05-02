@@ -1,0 +1,54 @@
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    ports:
+      - "9094:9094"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 1
+    networks:
+      - spring-kafka-net
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    networks:
+      - spring-kafka-net
+
+  spring-kafka-consumer:
+    image: kafka-consumer:1
+    container_name: spring-kafka-consumer
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_TOPIC=demo-topic
+      - KAFKA_CONSUMER_GROUP=spring-kafka-consumer-group
+    networks:
+      - spring-kafka-net
+
+  spring-kafka-prod:
+    image: kafka-prod:4
+    container_name: spring-kafka-prod
+    restart: on-failure
+    environment:
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - APP_KAFKA_TOPIC=demo-topic
+      - APP_KAFKA_SEND_ON_STARTUP=true
+      - APP_KAFKA_STARTUP_MAX_ATTEMPTS=20
+      - APP_KAFKA_STARTUP_RETRY_DELAY_MS=2000
+    networks:
+      - spring-kafka-net
+
+networks:
+  spring-kafka-net:
+    driver: bridge
+
